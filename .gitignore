@@ -4,5 +4,8 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 dist/
+.secrets/
 
 .env
+*.jpeg
+.secrets/
