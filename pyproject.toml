@@ -7,7 +7,9 @@ authors = [
     { name = "sayantan1718", email = "sayantan1718@gmail.com" }
 ]
 requires-python = ">=3.14"
-dependencies = []
+dependencies = [
+    "mcp[cli]==2.3.0",
+]
 
 [project.scripts]
 obs-mcp = "obs_mcp:main"
