@@ -1,0 +1,38 @@
+discovery.docker "workload" {
+  host = "unix:///var/run/docker.sock"
+
+  filter {
+    name   = "label"
+    values = ["com.docker.compose.service=workload"]
+  }
+}
+
+loki.source.docker "workload" {
+  host       = "unix:///var/run/docker.sock"
+  targets    = discovery.docker.workload.targets
+  forward_to = [loki.process.workload.receiver]
+}
+
+loki.process "workload" {
+  stage.json {
+    expressions = {
+      service = "",
+      level   = "",
+    }
+  }
+
+  stage.labels {
+    values = {
+      service = "",
+      level   = "",
+    }
+  }
+
+  forward_to = [loki.write.local.receiver]
+}
+
+loki.write "local" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

@@ -1,13 +1,32 @@
 services:
   prometheus:
     image: prom/prometheus:v3.15.1
-    container_name: prometheus
-    volumes:
-      - ./configs/prometheus.yml:/etc/prometheus/prometheus.yml:ro
     ports:
       - "9090:9090"
+    volumes:
+      - ./configs/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+
   workload:
     build: ./workload
-    container_name: workload
     ports:
       - "8000:8000"
+
+  loki:
+    image: grafana/loki:3.7.11
+    ports:
+      - "3100:3100"
+
+  alloy:
+    image: grafana/alloy:v1.22.0
+    command:
+      - run
+      - --server.http.listen-addr=0.0.0.0:12345
+      - --storage.path=/var/lib/alloy/data
+      - /etc/alloy/config.alloy
+    ports:
+      - "12345:12345"
+    volumes:
+      - ./configs/config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on:
+      - loki
