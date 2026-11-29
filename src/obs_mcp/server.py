@@ -1,4 +1,5 @@
 import os
+import ssl
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
@@ -10,6 +11,8 @@ from mcp.server.mcpserver import Context
 from mcp.server.mcpserver.exceptions import ToolError
 
 from obs_mcp.loki import LogEntry, LokiError, recent_logs
+from obs_mcp.k8s import KubernetesError, PodInfo, list_pods
+from obs_mcp.queries import check_namespace, check_window, error_rate_query, logs_query
 from obs_mcp.prometheus import PrometheusError, first_value, instant_query
 from obs_mcp.queries import check_window, error_rate_query, logs_query
 
@@ -21,7 +24,19 @@ _http_transport: httpx.AsyncBaseTransport | None = None
 class AppContext:
     prom: httpx.AsyncClient
     loki: httpx.AsyncClient
+    kube: httpx.AsyncClient
 
+def _kube_client() -> httpx.AsyncClient:
+    ca_file = os.environ.get("K8S_CA_FILE")
+    verify = ssl.create_default_context(cafile=ca_file) if ca_file else True
+    token = os.environ.get("K8S_TOKEN", "")
+    return httpx.AsyncClient(
+        base_url=os.environ.get("K8S_API_URL", "https://127.0.0.1:6443"),
+        headers={"Authorization": f"Bearer {token}"},
+        verify=verify,
+        timeout=10.0,
+        transport=_http_transport,
+    )
 
 @asynccontextmanager
 async def app_lifespan(server: MCPServer) -> AsyncIterator[AppContext]:
@@ -35,12 +50,13 @@ async def app_lifespan(server: MCPServer) -> AsyncIterator[AppContext]:
         timeout=10.0,
         transport=_http_transport,
     )
+    kube = _kube_client()
     try:
-        yield AppContext(prom=prom, loki=loki)
+        yield AppContext(prom=prom, loki=loki, kube=kube)
     finally:
         await prom.aclose()
         await loki.aclose()
-
+        await kube.aclose()
 
 mcp = MCPServer("cluster-observability", lifespan=app_lifespan)
 
@@ -60,6 +76,11 @@ class RecentLogs:
     window: str
     query: str
     entries: list[LogEntry]
+
+@dataclass
+class PodStatus:
+    namespace: str
+    pods: list[PodInfo]
 
 
 @mcp.tool()
@@ -129,7 +150,30 @@ async def get_recent_logs(
         service=service, level=level, window=window, query=logql, entries=entries
     )
 
+@mcp.tool()
+async def get_pod_status(
+    ctx: Context[AppContext], namespace: str = "demo"
+) -> PodStatus:
+    """Pods in a Kubernetes namespace with their current state.
 
+    status is the most telling field: Running, Pending, CrashLoopBackOff,
+    ImagePullBackOff, Completed and so on. ready is containers ready out of
+    total, restarts is the total restart count. Returns at most 100 pods.
+    """
+    try:
+        check_namespace(namespace)
+    except ValueError as exc:
+        raise ToolError(str(exc)) from exc
+
+    kube = ctx.request_context.lifespan_context.kube
+    try:
+        pods = await list_pods(kube, namespace)
+    except (httpx.HTTPError, KubernetesError) as exc:
+        raise ToolError(f"Kubernetes query failed: {exc}") from exc
+
+    return PodStatus(namespace=namespace, pods=pods)
+
+    
 if __name__ == "__main__":
     if os.environ.get("MCP_TRANSPORT") == "http":
         mcp.run(transport="streamable-http", port=3001)
