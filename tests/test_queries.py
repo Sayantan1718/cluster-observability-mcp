@@ -29,3 +29,8 @@ def test_window_rejects_odd_values(bad):
 @pytest.mark.parametrize("ok", ["30s", "5m", "1h", "7d"])
 def test_window_accepts_common_values(ok):
     assert check_window(ok) == ok
+
+def test_zero_fallback_sits_inside_the_division():
+    q = error_rate_query("checkout")
+    assert q.startswith("(sum(")
+    assert ") or vector(0)) / sum(" in q
