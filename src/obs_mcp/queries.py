@@ -2,8 +2,17 @@ import re
 
 _SERVICE = re.compile(r"[a-zA-Z0-9_.-]{1,63}")
 _WINDOW =  re.compile(r"[1-9][0-9]{0,2}[smhd]")
+_NAMESPACE = re.compile(r"[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?")
 LEVELS = ("error", "warn", "info")
 
+
+
+def check_namespace(namespace: str) -> str:
+    if not _NAMESPACE.fullmatch(namespace):
+        raise ValueError(f"bad namespace: {namespace!r}")
+    return namespace
+
+    
 def check_service(service: str) -> bool:
     if not _SERVICE.fullmatch(service):
         raise ValueError(f"Invalid service name: {service!r}")
