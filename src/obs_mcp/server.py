@@ -41,12 +41,12 @@ def _kube_client() -> httpx.AsyncClient:
 @asynccontextmanager
 async def app_lifespan(server: MCPServer) -> AsyncIterator[AppContext]:
     prom = httpx.AsyncClient(
-        base_url=os.environ.get("PROMETHEUS_URL", "http://localhost:9090"),
+        base_url=os.environ.get("PROMETHEUS_URL", "http://localhost:9091"),
         timeout=10.0,
         transport=_http_transport,
     )
     loki = httpx.AsyncClient(
-        base_url=os.environ.get("LOKI_URL", "http://localhost:3100"),
+        base_url=os.environ.get("LOKI_URL", "http://localhost:3101"),
         timeout=10.0,
         transport=_http_transport,
     )
