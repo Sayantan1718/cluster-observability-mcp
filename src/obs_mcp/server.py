@@ -9,6 +9,7 @@ import httpx
 from mcp.server import MCPServer
 from mcp.server.mcpserver import Context
 from mcp.server.mcpserver.exceptions import ToolError
+from mcp.server.transport_security import TransportSecuritySettings
 
 from obs_mcp.loki import LogEntry, LokiError, recent_logs
 from obs_mcp.k8s import KubernetesError, PodInfo, list_pods
@@ -176,6 +177,18 @@ async def get_pod_status(
     
 if __name__ == "__main__":
     if os.environ.get("MCP_TRANSPORT") == "http":
-        mcp.run(transport="streamable-http", port=3001)
+        mcp.run(
+            transport="streamable-http",
+            host=os.environ.get("MCP_HOST", "127.0.0.1"),
+            port=3001,
+            transport_security=TransportSecuritySettings(
+                allowed_hosts=["localhost:*", "127.0.0.1:*", "[::1]:*"],
+                allowed_origins=[
+                    "http://localhost:*",
+                    "http://127.0.0.1:*",
+                    "http://[::1]:*",
+                ],
+            ),
+        )
     else:
         mcp.run()
