@@ -1,7 +1,7 @@
 [project]
 name = "obs-mcp"
 version = "0.1.0"
-description = ""
+description = "MCP server for read-only Prometheus, Loki and Kubernetes queries"
 readme = "README.md"
 authors = [
     { name = "sayantan1718", email = "sayantan1718@gmail.com" }
