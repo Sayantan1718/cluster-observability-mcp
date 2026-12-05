@@ -1,0 +1,70 @@
+protocol version: 2026-07-28
+server: cluster-observability
+tools: ping, get_error_rate, get_recent_logs, get_pod_status
+
+> get_error_rate {"service": "payments", "window": "5m"}
+{
+  "service": "payments",
+  "window": "5m",
+  "error_rate": 0.07334109429569266,
+  "query": "(sum(rate(http_requests_total{service=\"payments\",code=~\"5..\"}[5m])) or vector(0)) / sum(rate(http_requests_total{service=\"payments\"}[5m]))"
+}
+
+> get_recent_logs {"service": "payments", "level": "error", "window": "15m", "limit": 3}
+{
+  "service": "payments",
+  "level": "error",
+  "window": "15m",
+  "query": "{service=\"payments\",level=\"error\"}",
+  "entries": [
+    {
+      "time": "2026-12-05T20:59:43.948+00:00",
+      "level": "error",
+      "line": "{\"level\": \"error\", \"service\": \"payments\", \"code\": \"503\", \"path\": \"/health\", \"msg\": \"dependency unavailable\"}"
+    },
+    {
+      "time": "2026-12-05T20:59:34.911+00:00",
+      "level": "error",
+      "line": "{\"level\": \"error\", \"service\": \"payments\", \"code\": \"503\", \"path\": \"/health\", \"msg\": \"dependency unavailable\"}"
+    },
+    {
+      "time": "2026-12-05T20:58:08.549+00:00",
+      "level": "error",
+      "line": "{\"level\": \"error\", \"service\": \"payments\", \"code\": \"500\", \"path\": \"/\", \"msg\": \"unhandled exception\"}"
+    }
+  ]
+}
+
+> get_pod_status {"namespace": "demo"}
+{
+  "namespace": "demo",
+  "pods": [
+    {
+      "name": "badimage-75fbf79c97-4pdx5",
+      "status": "ImagePullBackOff",
+      "phase": "Pending",
+      "ready": "0/1",
+      "restarts": 0,
+      "created": "2026-11-29T20:41:13Z"
+    },
+    {
+      "name": "crasher-547d45b6cb-x497f",
+      "status": "CrashLoopBackOff",
+      "phase": "Running",
+      "ready": "0/1",
+      "restarts": 329,
+      "created": "2026-11-29T20:41:13Z"
+    },
+    {
+      "name": "healthy-55879489f5-wn4kq",
+      "status": "Running",
+      "phase": "Running",
+      "ready": "1/1",
+      "restarts": 23,
+      "created": "2026-11-29T20:41:13Z"
+    }
+  ]
+}
+
+> get_pod_status {"namespace": "default"}
+ERROR: Error executing tool get_pod_status: Kubernetes query failed: HTTP 403: pods is forbidden: User "system:serviceaccount:demo:obs-mcp-reader" cannot list resource "pods" in API group "" in the namespace "default"
