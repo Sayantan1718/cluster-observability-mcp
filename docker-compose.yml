@@ -41,3 +41,18 @@ services:
     depends_on:
       - prometheus
       - loki
+
+  mcp-server:
+    build: .
+    ports:
+      - "127.0.0.1:3001:3001"
+    environment:
+      PROMETHEUS_URL: http://readonly-proxy:9091
+      LOKI_URL: http://readonly-proxy:3101
+      K8S_API_URL: https://kubernetes.docker.internal:6443
+      K8S_TOKEN: ${K8S_TOKEN:-}
+      K8S_CA_FILE: /run/k8s-ca.crt
+    volumes:
+      - ./.secrets/ca.crt:/run/k8s-ca.crt:ro
+    depends_on:
+      - readonly-proxy
