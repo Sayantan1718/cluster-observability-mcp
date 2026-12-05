@@ -1,3 +1,4 @@
+
 What's the error rate for the payments service over the last 5 minutes?
 
 The payments error rate over the last 5 minutes is 9.24% (HTTP 5xx responses as a share of all requests), checked around 03:35 IST.
