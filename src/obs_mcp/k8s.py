@@ -53,7 +53,11 @@ async def list_pods(
         f"/api/v1/namespaces/{namespace}/pods", params={"limit": limit}
     )
     if resp.status_code != 200:
-        raise KubernetesError(f"HTTP {resp.status_code}: {resp.text[:200]}")
+        try:
+            detail = resp.json()["message"]
+        except (ValueError, KeyError, TypeError):
+            detail = resp.text
+        raise KubernetesError(f"HTTP {resp.status_code}: {detail[:300]}")
     try:
         items = resp.json()["items"]
     except (ValueError, KeyError):

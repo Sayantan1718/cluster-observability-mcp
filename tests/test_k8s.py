@@ -102,7 +102,17 @@ async def test_forbidden_raises():
         with pytest.raises(KubernetesError, match="403"):
             await list_pods(http, "demo")
 
+async def test_forbidden_shows_the_api_message():
+    def handler(request):
+        return httpx.Response(403, json={"message": 'pods is forbidden: cannot list resource "pods"'})
 
+    async with httpx.AsyncClient(
+        base_url="https://k8s.test", transport=httpx.MockTransport(handler)
+    ) as http:
+        with pytest.raises(KubernetesError, match="cannot list resource"):
+            await list_pods(http, "demo")
+
+            
 @pytest.mark.parametrize("name", ["demo", "kube-system", "a1"])
 def test_good_namespaces(name):
     assert check_namespace(name) == name
@@ -112,3 +122,13 @@ def test_good_namespaces(name):
 def test_bad_namespaces(name):
     with pytest.raises(ValueError):
         check_namespace(name)
+
+async def test_forbidden_shows_the_api_message():
+    def handler(request):
+        return httpx.Response(403, json={"message": 'pods is forbidden: cannot list resource "pods"'})
+
+    async with httpx.AsyncClient(
+        base_url="https://k8s.test", transport=httpx.MockTransport(handler)
+    ) as http:
+        with pytest.raises(KubernetesError, match="cannot list resource"):
+            await list_pods(http, "demo")
