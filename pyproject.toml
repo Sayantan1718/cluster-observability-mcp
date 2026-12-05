@@ -1,7 +1,7 @@
 [project]
 name = "obs-mcp"
 version = "0.1.0"
-description = "Add your description here"
+description = ""
 readme = "README.md"
 authors = [
     { name = "sayantan1718", email = "sayantan1718@gmail.com" }
